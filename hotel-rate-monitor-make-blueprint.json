@@ -1,0 +1,397 @@
+{
+  "name": "Hotel Rate Monitor — Booking, Expedia & Direct",
+  "flow": [
+    {
+      "id": 1,
+      "module": "google-sheets:getValues",
+      "version": 2,
+      "parameters": {
+        "spreadsheetId": "YOUR_SPREADSHEET_ID",
+        "__IMTCONN__": "YOUR_GOOGLE_CONNECTION_ID"
+      },
+      "mapper": {
+        "from": "2",
+        "limit": "10",
+        "worksheetId": "Hotels_Config",
+        "valueRenderOption": "FORMATTED_VALUE",
+        "majorDimension": "ROWS"
+      },
+      "metadata": {
+        "designer": { "x": -1400, "y": 0 },
+        "restore": {
+          "parameters": {
+            "__IMTCONN__": {
+              "label": "Google Sheets — your account",
+              "data": { "scoped": "true", "connection": "google" }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": 2,
+      "module": "util:ArrayIterator",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "array": "{{1.values}}"
+      },
+      "metadata": {
+        "designer": { "x": -1100, "y": 0 }
+      }
+    },
+    {
+      "id": 3,
+      "module": "http:ActionSendData",
+      "version": 3,
+      "parameters": { "handleErrors": true },
+      "mapper": {
+        "url": "https://hotels4.p.rapidapi.com/properties/v2/list",
+        "method": "POST",
+        "headers": [
+          { "name": "X-RapidAPI-Key", "value": "YOUR_RAPIDAPI_KEY" },
+          { "name": "X-RapidAPI-Host", "value": "hotels4.p.rapidapi.com" },
+          { "name": "Content-Type", "value": "application/json" }
+        ],
+        "bodyType": "raw",
+        "contentType": "application/json",
+        "body": "{\"currency\":\"{{2.value[6]}}\",\"eapid\":1,\"locale\":\"en_US\",\"siteId\":300000001,\"destination\":{\"regionId\":\"{{2.value[5]}}\"},\"checkInDate\":{\"day\":{{formatDate(2.value[3]; 'D')}},\"month\":{{formatDate(2.value[3]; 'M')}},\"year\":{{formatDate(2.value[3]; 'YYYY')}}},\"checkOutDate\":{\"day\":{{formatDate(2.value[4]; 'D')}},\"month\":{{formatDate(2.value[4]; 'M')}},\"year\":{{formatDate(2.value[4]; 'YYYY')}}},\"rooms\":[{\"adults\":2}],\"resultsStartingIndex\":0,\"resultsSize\":25,\"sort\":\"PRICE_LOW_TO_HIGH\",\"filters\":{\"availableFilter\":\"SHOW_AVAILABLE_ONLY\"}}",
+        "timeout": "30",
+        "shareCoookies": false,
+        "parseResponse": true,
+        "followRedirect": true
+      },
+      "metadata": {
+        "designer": { "x": -800, "y": -200 },
+        "restore": {},
+        "parameters": [{ "name": "handleErrors", "type": "boolean", "label": "Evaluate all states as errors" }]
+      }
+    },
+    {
+      "id": 4,
+      "module": "http:ActionSendData",
+      "version": 3,
+      "parameters": { "handleErrors": true },
+      "mapper": {
+        "url": "https://booking-com.p.rapidapi.com/v1/hotels/search",
+        "method": "GET",
+        "headers": [
+          { "name": "X-RapidAPI-Key", "value": "YOUR_RAPIDAPI_KEY" },
+          { "name": "X-RapidAPI-Host", "value": "booking-com.p.rapidapi.com" }
+        ],
+        "qs": [
+          { "name": "dest_id", "value": "{{2.value[7]}}" },
+          { "name": "dest_type", "value": "city" },
+          { "name": "checkin_date", "value": "{{2.value[3]}}" },
+          { "name": "checkout_date", "value": "{{2.value[4]}}" },
+          { "name": "adults_number", "value": "2" },
+          { "name": "room_number", "value": "1" },
+          { "name": "units", "value": "metric" },
+          { "name": "order_by", "value": "price" },
+          { "name": "filter_by_currency", "value": "{{2.value[6]}}" },
+          { "name": "locale", "value": "en-gb" },
+          { "name": "page_number", "value": "0" },
+          { "name": "include_adjacency", "value": "true" }
+        ],
+        "timeout": "30",
+        "shareCoookies": false,
+        "parseResponse": true,
+        "followRedirect": true
+      },
+      "metadata": {
+        "designer": { "x": -800, "y": 0 }
+      }
+    },
+    {
+      "id": 5,
+      "module": "http:ActionSendData",
+      "version": 3,
+      "parameters": { "handleErrors": true },
+      "mapper": {
+        "url": "{{2.value[9]}}",
+        "method": "GET",
+        "headers": [
+          { "name": "User-Agent", "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36" },
+          { "name": "Accept", "value": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8" }
+        ],
+        "qs": [
+          { "name": "checkin", "value": "{{2.value[3]}}" },
+          { "name": "checkout", "value": "{{2.value[4]}}" },
+          { "name": "adults", "value": "2" }
+        ],
+        "timeout": "30",
+        "shareCoookies": false,
+        "parseResponse": false,
+        "followRedirect": true
+      },
+      "metadata": {
+        "designer": { "x": -800, "y": 200 }
+      }
+    },
+    {
+      "id": 6,
+      "module": "google-sheets:searchRows",
+      "version": 2,
+      "parameters": {
+        "spreadsheetId": "YOUR_SPREADSHEET_ID",
+        "__IMTCONN__": "YOUR_GOOGLE_CONNECTION_ID"
+      },
+      "mapper": {
+        "worksheetId": "Rate_Log",
+        "filter": {
+          "conditions": [
+            {
+              "a": "{{2.value[1]}}",
+              "b": "",
+              "o": "text:equal"
+            }
+          ],
+          "logic": "AND"
+        },
+        "from": "2",
+        "limit": "1",
+        "sort": [{ "fieldId": "Timestamp", "order": "desc" }]
+      },
+      "metadata": {
+        "designer": { "x": -800, "y": 400 },
+        "restore": {
+          "parameters": {
+            "__IMTCONN__": {
+              "label": "Google Sheets — your account",
+              "data": { "scoped": "true", "connection": "google" }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": 7,
+      "module": "util:SetVariables",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "variables": [
+          {
+            "name": "hotel_name",
+            "value": "{{2.value[1]}}"
+          },
+          {
+            "name": "destination",
+            "value": "{{2.value[2]}}"
+          },
+          {
+            "name": "currency",
+            "value": "{{2.value[6]}}"
+          },
+          {
+            "name": "checkin",
+            "value": "{{2.value[3]}}"
+          },
+          {
+            "name": "checkout",
+            "value": "{{2.value[4]}}"
+          },
+          {
+            "name": "expedia_rate",
+            "value": "{{if(3.statusCode = 200; toNumber(first(map(3.data.data.propertySearch.properties; 'price.lead.amount'))); 0)}}"
+          },
+          {
+            "name": "booking_rate",
+            "value": "{{if(4.statusCode = 200; toNumber(first(map(4.data.result; 'price_breakdown.gross_price'))); 0)}}"
+          },
+          {
+            "name": "prev_expedia_rate",
+            "value": "{{if(6.Prev_Expedia_Rate; toNumber(6.Prev_Expedia_Rate); 0)}}"
+          },
+          {
+            "name": "prev_booking_rate",
+            "value": "{{if(6.Prev_Booking_Rate; toNumber(6.Prev_Booking_Rate); 0)}}"
+          },
+          {
+            "name": "expedia_drop_pct",
+            "value": "{{if(7.prev_expedia_rate > 0 and 7.expedia_rate > 0; round(((7.prev_expedia_rate - 7.expedia_rate) / 7.prev_expedia_rate) * 100; 1); 0)}}"
+          },
+          {
+            "name": "booking_drop_pct",
+            "value": "{{if(7.prev_booking_rate > 0 and 7.booking_rate > 0; round(((7.prev_booking_rate - 7.booking_rate) / 7.prev_booking_rate) * 100; 1); 0)}}"
+          },
+          {
+            "name": "alert_triggered",
+            "value": "{{if(7.expedia_drop_pct >= 15 or 7.booking_drop_pct >= 15; 'YES'; 'NO')}}"
+          },
+          {
+            "name": "alert_message",
+            "value": "🚨 *HOTEL RATE ALERT*\n\n🏨 *{{2.value[1]}}* — {{2.value[2]}}\n📅 {{2.value[3]}} → {{2.value[4]}}\n\n{{if(7.expedia_drop_pct >= 15; '✈️ *Expedia/Hotels.com*\nPrev: {{2.value[6]}} {{7.prev_expedia_rate}}\nNow:  {{2.value[6]}} {{7.expedia_rate}}\nDrop: ▼ {{7.expedia_drop_pct}}%\n\n'; '')}}{{if(7.booking_drop_pct >= 15; '🔵 *Booking.com*\nPrev: {{2.value[6]}} {{7.prev_booking_rate}}\nNow:  {{2.value[6]}} {{7.booking_rate}}\nDrop: ▼ {{7.booking_drop_pct}}%'; '')}}"
+          }
+        ]
+      },
+      "metadata": {
+        "designer": { "x": -500, "y": 0 }
+      }
+    },
+    {
+      "id": 8,
+      "module": "builtin:BasicRouter",
+      "version": 1,
+      "parameters": {},
+      "mapper": {},
+      "metadata": {
+        "designer": { "x": -200, "y": 0 }
+      },
+      "routes": [
+        {
+          "flow": [
+            {
+              "id": 9,
+              "module": "telegram-bot-api:sendMessage",
+              "version": 1,
+              "parameters": {
+                "__IMTCONN__": "YOUR_TELEGRAM_CONNECTION_ID"
+              },
+              "mapper": {
+                "chat_id": "YOUR_TELEGRAM_CHAT_ID",
+                "text": "{{7.alert_message}}",
+                "parse_mode": "Markdown",
+                "disable_web_page_preview": true
+              },
+              "metadata": {
+                "designer": { "x": 100, "y": -200 },
+                "restore": {
+                  "parameters": {
+                    "__IMTCONN__": {
+                      "label": "Telegram Bot — your bot",
+                      "data": { "scoped": "true", "connection": "telegram-bot-api" }
+                    }
+                  }
+                }
+              },
+              "filter": {
+                "name": "Rate dropped 15%+",
+                "conditions": [
+                  {
+                    "a": "{{7.alert_triggered}}",
+                    "b": "YES",
+                    "o": "text:equal"
+                  }
+                ]
+              }
+            },
+            {
+              "id": 10,
+              "module": "google-sheets:addRow",
+              "version": 2,
+              "parameters": {
+                "spreadsheetId": "YOUR_SPREADSHEET_ID",
+                "__IMTCONN__": "YOUR_GOOGLE_CONNECTION_ID"
+              },
+              "mapper": {
+                "worksheetId": "Rate_Log",
+                "values": {
+                  "Timestamp": "{{formatDate(now; 'YYYY-MM-DD HH:mm:ss')}}",
+                  "Hotel_Name": "{{7.hotel_name}}",
+                  "Destination": "{{7.destination}}",
+                  "Check_In": "{{7.checkin}}",
+                  "Check_Out": "{{7.checkout}}",
+                  "Currency": "{{7.currency}}",
+                  "Expedia_Rate": "{{7.expedia_rate}}",
+                  "Booking_Rate": "{{7.booking_rate}}",
+                  "Prev_Expedia_Rate": "{{7.prev_expedia_rate}}",
+                  "Prev_Booking_Rate": "{{7.prev_booking_rate}}",
+                  "Expedia_Drop_Pct": "{{7.expedia_drop_pct}}",
+                  "Booking_Drop_Pct": "{{7.booking_drop_pct}}",
+                  "Alert_Sent": "YES",
+                  "Run_Status": "OK"
+                },
+                "valueInputOption": "USER_ENTERED"
+              },
+              "metadata": {
+                "designer": { "x": 400, "y": -200 },
+                "restore": {
+                  "parameters": {
+                    "__IMTCONN__": {
+                      "label": "Google Sheets — your account",
+                      "data": { "scoped": "true", "connection": "google" }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "flow": [
+            {
+              "id": 11,
+              "module": "google-sheets:addRow",
+              "version": 2,
+              "parameters": {
+                "spreadsheetId": "YOUR_SPREADSHEET_ID",
+                "__IMTCONN__": "YOUR_GOOGLE_CONNECTION_ID"
+              },
+              "mapper": {
+                "worksheetId": "Rate_Log",
+                "values": {
+                  "Timestamp": "{{formatDate(now; 'YYYY-MM-DD HH:mm:ss')}}",
+                  "Hotel_Name": "{{7.hotel_name}}",
+                  "Destination": "{{7.destination}}",
+                  "Check_In": "{{7.checkin}}",
+                  "Check_Out": "{{7.checkout}}",
+                  "Currency": "{{7.currency}}",
+                  "Expedia_Rate": "{{7.expedia_rate}}",
+                  "Booking_Rate": "{{7.booking_rate}}",
+                  "Prev_Expedia_Rate": "{{7.prev_expedia_rate}}",
+                  "Prev_Booking_Rate": "{{7.prev_booking_rate}}",
+                  "Expedia_Drop_Pct": "{{7.expedia_drop_pct}}",
+                  "Booking_Drop_Pct": "{{7.booking_drop_pct}}",
+                  "Alert_Sent": "NO",
+                  "Run_Status": "OK"
+                },
+                "valueInputOption": "USER_ENTERED"
+              },
+              "metadata": {
+                "designer": { "x": 400, "y": 200 },
+                "restore": {
+                  "parameters": {
+                    "__IMTCONN__": {
+                      "label": "Google Sheets — your account",
+                      "data": { "scoped": "true", "connection": "google" }
+                    }
+                  }
+                }
+              },
+              "filter": {
+                "name": "No significant drop",
+                "conditions": [
+                  {
+                    "a": "{{7.alert_triggered}}",
+                    "b": "NO",
+                    "o": "text:equal"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "metadata": {
+    "instant": false,
+    "version": 1,
+    "scenario": {
+      "roundtrips": 1,
+      "maxErrors": 3,
+      "autoCommit": true,
+      "autoCommitTriggerLast": true,
+      "sequential": true,
+      "confidential": false,
+      "dataloss": false,
+      "dlq": false,
+      "freshVariables": false
+    },
+    "designer": {
+      "orphans": []
+    },
+    "zone": "eu1.make.com"
+  }
+}
