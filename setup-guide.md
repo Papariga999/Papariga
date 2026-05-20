@@ -23,7 +23,7 @@ Sends Telegram alerts when any rate drops 15%+. Logs everything to Google Sheets
 1. Create a new Google Sheet
 2. Rename Tab 1 to `Hotels_Config` and Tab 2 to `Rate_Log`
 3. Add headers exactly as specified in `google-sheets-setup.md`
-4. Fill in rows 2–4 with your 3 hotel destinations (see ID lookup instructions in that file)
+4. Fill in rows 2–4 with your 3 destinations — **Malaga, Granada, and Córdoba** (pre-filled example IDs and direct URLs are in `google-sheets-setup.md`; verify them using the ID lookup steps in that file)
 5. **Copy the Spreadsheet ID** from the URL:
    `https://docs.google.com/spreadsheets/d/THIS_IS_YOUR_ID/edit`
 

@@ -23,12 +23,14 @@ This is the control panel. Edit it to change your hotels, dates, or destinations
 
 ### Row 1 must be the header row. Data starts at Row 2.
 
-### Sample data (replace with your 3 destinations):
+### Sample data — Malaga, Granada, Córdoba (Spain):
 ```
-1 | Hotel 1 Name | Destination 1 | 2026-07-15 | 2026-07-18 | REGION_ID_1 | DEST_ID_1 | USD | 80  | https://directsite1.com/book
-2 | Hotel 2 Name | Destination 2 | 2026-07-20 | 2026-07-23 | REGION_ID_2 | DEST_ID_2 | EUR | 100 | https://directsite2.com/book
-3 | Hotel 3 Name | Destination 3 | 2026-08-01 | 2026-08-05 | REGION_ID_3 | DEST_ID_3 | GBP | 90  | https://directsite3.com/book
+1 | Best Hotel Malaga   | Malaga, Spain   | 2026-07-15 | 2026-07-18 | 6064785  | -384345 | EUR | 60  | https://www.melia.com/en/hotels/spain/malaga
+2 | Best Hotel Granada  | Granada, Spain  | 2026-07-20 | 2026-07-23 | 6050688  | -384336 | EUR | 60  | https://www.melia.com/en/hotels/spain/granada
+3 | Best Hotel Cordoba  | Cordoba, Spain  | 2026-08-01 | 2026-08-05 | 6050445  | -383954 | EUR | 50  | https://www.melia.com/en/hotels/spain/cordoba
 ```
+
+> **Verify IDs before activating the scenario** — IDs can shift. Use the lookup method below to confirm these values. Hotels4 region IDs and Booking.com dest_IDs are pre-filled as best estimates; replace the `Direct_URL` with the actual hotel booking page URL you want to monitor.
 
 ---
 
